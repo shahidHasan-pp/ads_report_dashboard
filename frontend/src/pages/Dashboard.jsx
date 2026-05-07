@@ -4,7 +4,7 @@ import {
   ResponsiveContainer, ComposedChart, Bar, Line,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend
 } from 'recharts'
-import { fetchApps, fetchSummary, fetchChart, fetchTable } from '../api/client'
+import { fetchPublishers, fetchSummary, fetchChart, fetchTable } from '../api/client'
 import { format } from 'date-fns'
 
 /* ── helpers ── */
@@ -50,7 +50,10 @@ export default function Dashboard() {
   const today      = format(new Date(), 'yyyy-MM-dd')
   const monthStart = format(new Date(new Date().getFullYear(), new Date().getMonth(), 1), 'yyyy-MM-dd')
 
-  const [apps,       setApps]       = useState([])
+  const user = JSON.parse(localStorage.getItem('rtv_user') || '{}')
+  const isAdmin = user.role === 'admin'
+
+  const [publishers,  setPublishers]  = useState([])
   const [summary,    setSummary]    = useState(null)
   const [chartData,  setChartData]  = useState([])
   const [tableData,  setTableData]  = useState([])
@@ -60,12 +63,12 @@ export default function Dashboard() {
   const [filters, setFilters] = useState({
     start_date: monthStart,
     end_date: today,
-    app_name: '',
+    publisher: '',
   })
 
   useEffect(() => {
-    fetchApps().then(r => setApps(r.data.apps)).catch(() => {})
-  }, [])
+    if (isAdmin) fetchPublishers().then(r => setPublishers(r.data.publishers)).catch(() => {})
+  }, [isAdmin])
 
   const loadAll = useCallback(async (f, p = 1) => {
     setLoading(true)
@@ -99,7 +102,7 @@ export default function Dashboard() {
   }
 
   const handleReset = () => {
-    setFilters({ start_date: monthStart, end_date: today, app_name: '' })
+    setFilters({ start_date: monthStart, end_date: today, publisher: '' })
     setPage(1)
   }
 
@@ -129,14 +132,16 @@ export default function Dashboard() {
             <input id="filter-end" type="date" name="end_date" className="filter-input"
               value={filters.end_date} onChange={handleFilter} />
           </div>
-          <div className="filter-group">
-            <label className="filter-label">App Name</label>
-            <select id="filter-app" name="app_name" className="filter-select"
-              value={filters.app_name} onChange={handleFilter}>
-              <option value="">All Apps</option>
-              {apps.map(a => <option key={a} value={a}>{a}</option>)}
-            </select>
-          </div>
+          {isAdmin && (
+            <div className="filter-group">
+              <label className="filter-label">Publisher</label>
+              <select id="filter-publisher" name="publisher" className="filter-select"
+                value={filters.publisher} onChange={handleFilter}>
+                <option value="">All Publishers</option>
+                {publishers.map(p => <option key={p} value={p}>{p}</option>)}
+              </select>
+            </div>
+          )}
           <div className="filter-actions">
             <button id="reset-filter-btn" className="btn btn-secondary btn-sm" onClick={handleReset}>↺ Reset</button>
           </div>
@@ -225,7 +230,7 @@ export default function Dashboard() {
                       <thead>
                         <tr>
                           <th>Date</th>
-                          <th>App</th>
+                          <th>App / Publisher</th>
                           <th>Requests</th>
                           <th>Impression (80%)</th>
                           <th>Earning (৳)</th>

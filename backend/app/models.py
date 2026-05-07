@@ -7,9 +7,11 @@ class User(Base):
     __tablename__ = "users"
 
     id = Column(Integer, primary_key=True, index=True)
-    email = Column(String, unique=True, index=True, nullable=False)
+    email = Column(String, unique=True, index=True, nullable=True)   # admin only
+    username = Column(String, unique=True, index=True, nullable=True) # publisher only
     hashed_password = Column(String, nullable=False)
     full_name = Column(String, nullable=True)
+    role = Column(String, nullable=False, default="publisher")        # "admin" | "publisher"
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     records = relationship("PayoutRecord", back_populates="owner")
@@ -21,7 +23,7 @@ class PayoutRecord(Base):
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     date = Column(Date, nullable=False, index=True)
-    app_name = Column(String, nullable=False, index=True)
+    publisher = Column(String, nullable=False, index=True)
     requests = Column(Float, default=0)
     impressions = Column(Float, default=0)
     impression_80pct = Column(Float, default=0)

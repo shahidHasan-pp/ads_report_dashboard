@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { login } from '../api/client'
 
 export default function Login() {
   const navigate = useNavigate()
-  const [form, setForm] = useState({ email: '', password: '' })
+  const [form, setForm] = useState({ login: '', password: '' })
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -40,11 +40,11 @@ export default function Login() {
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label className="form-label" htmlFor="email">Email address</label>
+            <label className="form-label" htmlFor="login">Email or Username</label>
             <input
-              id="email" name="email" type="email"
-              className="form-input" placeholder="you@example.com"
-              value={form.email} onChange={handleChange} required
+              id="login" name="login" type="text"
+              className="form-input" placeholder="email or username"
+              value={form.login} onChange={handleChange} required
             />
           </div>
           <div className="form-group">
@@ -59,10 +59,6 @@ export default function Login() {
             {loading ? 'Signing in…' : 'Sign In'}
           </button>
         </form>
-
-        <div className="auth-footer">
-          Don't have an account? <Link to="/register">Create one</Link>
-        </div>
       </div>
     </div>
   )

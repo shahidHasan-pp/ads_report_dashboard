@@ -11,52 +11,56 @@ from app.auth import get_current_user
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 
 
-def build_filters(user_id: int, start_date: Optional[date], end_date: Optional[date], app_name: Optional[str]):
-    filters = [models.PayoutRecord.user_id == user_id]
+def build_filters(current_user: models.User, start_date: Optional[date], end_date: Optional[date], publisher: Optional[str]):
+    filters = []
+    if current_user.role == "publisher":
+        # Publisher only sees their own data (publisher matches their username)
+        filters.append(models.PayoutRecord.publisher == current_user.username)
+    else:
+        # Admin: optionally filter by publisher
+        if publisher:
+            filters.append(models.PayoutRecord.publisher == publisher)
     if start_date:
         filters.append(models.PayoutRecord.date >= start_date)
     if end_date:
         filters.append(models.PayoutRecord.date <= end_date)
-    if app_name:
-        filters.append(models.PayoutRecord.app_name == app_name)
     return filters
 
 
-@router.get("/apps")
-async def get_apps(
+@router.get("/publishers")
+async def get_publishers(
     db: AsyncSession = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
+    """Admin only: list distinct publishers available in uploaded data."""
     result = await db.execute(
-        select(models.PayoutRecord.app_name)
-        .where(models.PayoutRecord.user_id == current_user.id)
-        .distinct()
-        .order_by(models.PayoutRecord.app_name)
+        select(models.PayoutRecord.publisher).distinct().order_by(models.PayoutRecord.publisher)
     )
-    return {"apps": [r[0] for r in result.fetchall()]}
+    return {"publishers": [r[0] for r in result.fetchall()]}
 
 
 @router.get("/summary", response_model=schemas.DashboardSummary)
 async def get_summary(
     start_date: Optional[date] = Query(None),
     end_date: Optional[date] = Query(None),
-    app_name: Optional[str] = Query(None),
+    publisher: Optional[str] = Query(None),
     db: AsyncSession = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
-    filters = build_filters(current_user.id, start_date, end_date, app_name)
-    result = await db.execute(
-        select(
-            func.coalesce(func.sum(models.PayoutRecord.requests), 0),
-            func.coalesce(func.sum(models.PayoutRecord.impressions), 0),
-            func.coalesce(func.sum(models.PayoutRecord.earning_80pct), 0),
-            func.coalesce(func.sum(models.PayoutRecord.earning_20pct), 0),
-            func.coalesce(func.sum(models.PayoutRecord.clicks), 0),
-            func.coalesce(func.avg(models.PayoutRecord.ctr), 0),
-            func.coalesce(func.avg(models.PayoutRecord.viewability_rate), 0),
-            func.count(models.PayoutRecord.id),
-        ).where(and_(*filters))
+    filters = build_filters(current_user, start_date, end_date, publisher)
+    q = select(
+        func.coalesce(func.sum(models.PayoutRecord.requests), 0),
+        func.coalesce(func.sum(models.PayoutRecord.impressions), 0),
+        func.coalesce(func.sum(models.PayoutRecord.earning_80pct), 0),
+        func.coalesce(func.sum(models.PayoutRecord.earning_20pct), 0),
+        func.coalesce(func.sum(models.PayoutRecord.clicks), 0),
+        func.coalesce(func.avg(models.PayoutRecord.ctr), 0),
+        func.coalesce(func.avg(models.PayoutRecord.viewability_rate), 0),
+        func.count(models.PayoutRecord.id),
     )
+    if filters:
+        q = q.where(and_(*filters))
+    result = await db.execute(q)
     row = result.one()
     return {
         "total_requests": row[0],
@@ -75,23 +79,21 @@ async def get_summary(
 async def get_chart(
     start_date: Optional[date] = Query(None),
     end_date: Optional[date] = Query(None),
-    app_name: Optional[str] = Query(None),
+    publisher: Optional[str] = Query(None),
     db: AsyncSession = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
-    filters = build_filters(current_user.id, start_date, end_date, app_name)
-    result = await db.execute(
-        select(
-            models.PayoutRecord.date,
-            func.sum(models.PayoutRecord.earning_80pct),
-            func.sum(models.PayoutRecord.earning_20pct),
-            func.sum(models.PayoutRecord.impressions),
-            func.sum(models.PayoutRecord.clicks),
-        )
-        .where(and_(*filters))
-        .group_by(models.PayoutRecord.date)
-        .order_by(models.PayoutRecord.date)
-    )
+    filters = build_filters(current_user, start_date, end_date, publisher)
+    q = select(
+        models.PayoutRecord.date,
+        func.sum(models.PayoutRecord.earning_80pct),
+        func.sum(models.PayoutRecord.earning_20pct),
+        func.sum(models.PayoutRecord.impressions),
+        func.sum(models.PayoutRecord.clicks),
+    ).group_by(models.PayoutRecord.date).order_by(models.PayoutRecord.date)
+    if filters:
+        q = q.where(and_(*filters))
+    result = await db.execute(q)
     rows = result.fetchall()
     return [
         {
@@ -110,33 +112,30 @@ async def get_chart(
 async def get_table(
     start_date: Optional[date] = Query(None),
     end_date: Optional[date] = Query(None),
-    app_name: Optional[str] = Query(None),
+    publisher: Optional[str] = Query(None),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
-    filters = build_filters(current_user.id, start_date, end_date, app_name)
+    filters = build_filters(current_user, start_date, end_date, publisher)
 
-    count_result = await db.execute(
-        select(func.count(models.PayoutRecord.id)).where(and_(*filters))
-    )
-    total = count_result.scalar()
+    count_q = select(func.count(models.PayoutRecord.id))
+    data_q = select(models.PayoutRecord).order_by(models.PayoutRecord.date.desc()) \
+        .offset((page - 1) * page_size).limit(page_size)
 
-    data_result = await db.execute(
-        select(models.PayoutRecord)
-        .where(and_(*filters))
-        .order_by(models.PayoutRecord.date.desc())
-        .offset((page - 1) * page_size)
-        .limit(page_size)
-    )
-    records = data_result.scalars().all()
+    if filters:
+        count_q = count_q.where(and_(*filters))
+        data_q = data_q.where(and_(*filters))
+
+    total = (await db.execute(count_q)).scalar()
+    records = (await db.execute(data_q)).scalars().all()
 
     return {
         "data": [
             {
                 "date": r.date,
-                "app_name": r.app_name,
+                "app_name": r.publisher,
                 "requests": r.requests,
                 "impressions": r.impressions,
                 "impression_80pct": r.impression_80pct,

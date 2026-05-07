@@ -2,14 +2,12 @@ import axios from 'axios'
 
 const api = axios.create({ baseURL: '/' })
 
-// Attach JWT on every request
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('rtv_token')
   if (token) config.headers.Authorization = `Bearer ${token}`
   return config
 })
 
-// Auto-logout on 401
 api.interceptors.response.use(
   (res) => res,
   (err) => {
@@ -40,9 +38,9 @@ const qs = (params) => {
   return p.toString() ? `?${p.toString()}` : ''
 }
 
-export const fetchApps     = ()       => api.get('/dashboard/apps')
-export const fetchSummary  = (params) => api.get(`/dashboard/summary${qs(params)}`)
-export const fetchChart    = (params) => api.get(`/dashboard/chart${qs(params)}`)
-export const fetchTable    = (params) => api.get(`/dashboard/table${qs(params)}`)
+export const fetchPublishers = ()       => api.get('/dashboard/publishers')
+export const fetchSummary    = (params) => api.get(`/dashboard/summary${qs(params)}`)
+export const fetchChart      = (params) => api.get(`/dashboard/chart${qs(params)}`)
+export const fetchTable      = (params) => api.get(`/dashboard/table${qs(params)}`)
 
 export default api

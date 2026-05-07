@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { register } from '../api/client'
 
 export default function Register() {
   const navigate = useNavigate()
-  const [form, setForm] = useState({ full_name: '', email: '', password: '', confirm: '' })
+  const [form, setForm] = useState({ role: 'publisher', username: '', email: '', full_name: '', password: '', confirm: '' })
   const [error, setError]     = useState('')
   const [success, setSuccess] = useState('')
   const [loading, setLoading] = useState(false)
@@ -16,11 +16,16 @@ export default function Register() {
     setError('')
     if (form.password !== form.confirm) { setError('Passwords do not match'); return }
     if (form.password.length < 6)       { setError('Password must be at least 6 characters'); return }
+
+    const payload = { role: form.role, password: form.password, full_name: form.full_name || undefined }
+    if (form.role === 'publisher') payload.username = form.username
+    else payload.email = form.email
+
     setLoading(true)
     try {
-      await register({ email: form.email, password: form.password, full_name: form.full_name })
-      setSuccess('Account created! Redirecting to login…')
-      setTimeout(() => navigate('/login'), 1500)
+      await register(payload)
+      setSuccess(`${form.role === 'publisher' ? 'Publisher' : 'Admin'} account created!`)
+      setForm({ role: 'publisher', username: '', email: '', full_name: '', password: '', confirm: '' })
     } catch (err) {
       setError(err.response?.data?.detail || 'Registration failed.')
     } finally {
@@ -35,24 +40,43 @@ export default function Register() {
           <div className="auth-logo-icon">📊</div>
           <div className="auth-logo-text">RTV<span>Dash</span></div>
         </div>
-        <h1 className="auth-title">Create account</h1>
-        <p className="auth-sub">Start analysing your AdTech payouts</p>
+        <h1 className="auth-title">Create User</h1>
+        <p className="auth-sub">Admin panel — create a new account</p>
 
         {error   && <div className="error-msg">{error}</div>}
         {success && <div className="success-msg">{success}</div>}
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label className="form-label" htmlFor="full_name">Full name</label>
+            <label className="form-label">Role</label>
+            <select name="role" className="filter-select" style={{ width: '100%' }}
+              value={form.role} onChange={handleChange}>
+              <option value="publisher">Publisher</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+
+          {form.role === 'publisher' ? (
+            <div className="form-group">
+              <label className="form-label" htmlFor="username">Username</label>
+              <input id="username" name="username" type="text"
+                className="form-input" placeholder="e.g. rtv_bangladesh"
+                value={form.username} onChange={handleChange} required />
+            </div>
+          ) : (
+            <div className="form-group">
+              <label className="form-label" htmlFor="reg-email">Email address</label>
+              <input id="reg-email" name="email" type="email"
+                className="form-input" placeholder="admin@example.com"
+                value={form.email} onChange={handleChange} required />
+            </div>
+          )}
+
+          <div className="form-group">
+            <label className="form-label" htmlFor="full_name">Full name (optional)</label>
             <input id="full_name" name="full_name" type="text"
               className="form-input" placeholder="John Doe"
               value={form.full_name} onChange={handleChange} />
-          </div>
-          <div className="form-group">
-            <label className="form-label" htmlFor="reg-email">Email address</label>
-            <input id="reg-email" name="email" type="email"
-              className="form-input" placeholder="you@example.com"
-              value={form.email} onChange={handleChange} required />
           </div>
           <div className="form-group">
             <label className="form-label" htmlFor="reg-password">Password</label>
@@ -67,13 +91,9 @@ export default function Register() {
               value={form.confirm} onChange={handleChange} required />
           </div>
           <button id="register-btn" type="submit" className="btn btn-primary btn-full" disabled={loading}>
-            {loading ? 'Creating account…' : 'Create Account'}
+            {loading ? 'Creating…' : 'Create Account'}
           </button>
         </form>
-
-        <div className="auth-footer">
-          Already have an account? <Link to="/login">Sign in</Link>
-        </div>
       </div>
     </div>
   )

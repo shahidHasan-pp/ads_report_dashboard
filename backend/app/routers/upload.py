@@ -7,7 +7,7 @@ from sqlalchemy import select, and_
 
 from app.database import get_db
 from app import models, schemas
-from app.auth import get_current_user
+from app.auth import require_admin
 
 router = APIRouter(prefix="/upload", tags=["upload"])
 
@@ -38,7 +38,7 @@ def parse_date(val):
 async def upload_csv(
     file: UploadFile = File(...),
     db: AsyncSession = Depends(get_db),
-    current_user: models.User = Depends(get_current_user),
+    current_user: models.User = Depends(require_admin),
 ):
     if not file.filename.endswith(".csv"):
         raise HTTPException(status_code=400, detail="Only CSV files are accepted")
@@ -56,7 +56,7 @@ async def upload_csv(
     # 6:Impression(20%) 7:Earning(20%) 8:ViewabilityRate 9:Click 10:Ctr%
     col_map = {
         df.columns[0]: "date",
-        df.columns[1]: "app_name",
+        df.columns[1]: "publisher",
         df.columns[2]: "requests",
         df.columns[3]: "impressions",
         df.columns[4]: "impression_80pct",
@@ -70,7 +70,7 @@ async def upload_csv(
     df = df.rename(columns=col_map)
 
     # Drop rows that are "Total" or completely empty
-    df = df[df["date"].notna() & (df["date"].astype(str).str.strip() != "") & (df["app_name"].notna())]
+    df = df[df["date"].notna() & (df["date"].astype(str).str.strip() != "") & (df["publisher"].notna())]
     df = df[~df["date"].astype(str).str.strip().str.lower().isin(["total", ""])]
 
     inserted = 0
@@ -82,7 +82,7 @@ async def upload_csv(
             skipped += 1
             continue
 
-        app_name = str(row["app_name"]).strip()
+        publisher = str(row["publisher"]).strip().replace(" ", "_")
 
         # Check for duplicate
         existing = await db.execute(
@@ -90,7 +90,7 @@ async def upload_csv(
                 and_(
                     models.PayoutRecord.user_id == current_user.id,
                     models.PayoutRecord.date == parsed_date,
-                    models.PayoutRecord.app_name == app_name,
+                    models.PayoutRecord.publisher == publisher,
                 )
             )
         )
@@ -101,7 +101,7 @@ async def upload_csv(
         record = models.PayoutRecord(
             user_id=current_user.id,
             date=parsed_date,
-            app_name=app_name,
+            publisher=publisher,
             requests=parse_float(row["requests"]),
             impressions=parse_float(row["impressions"]),
             impression_80pct=parse_float(row["impression_80pct"]),
