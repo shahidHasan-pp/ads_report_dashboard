@@ -146,6 +146,7 @@ async def get_table(
                 "viewability_rate": r.viewability_rate,
                 "clicks": r.clicks,
                 "ctr": r.ctr,
+                "cpm": 12.0,
             }
             for r in records
         ],

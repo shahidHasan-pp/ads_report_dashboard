@@ -83,6 +83,7 @@ class TableRow(BaseModel):
     viewability_rate: float
     clicks: float
     ctr: float
+    cpm: float = 12.0
 
 
 class PaginatedTable(BaseModel):

@@ -166,6 +166,9 @@ export default function Dashboard() {
               <StatCard icon="📊" label="Avg CTR"
                 value={`${fmt(summary.avg_ctr)}%`}
                 accentColor="#f43f5e" iconBg="rgba(244,63,94,0.15)" />
+              <StatCard icon="💡" label="CPM"
+                value={`৳12.00`}
+                accentColor="#34d399" iconBg="rgba(52,211,153,0.15)" />
             </div>
 
             {/* Chart */}
@@ -229,6 +232,7 @@ export default function Dashboard() {
                           <th>Viewability Rate</th>
                           <th>Clicks</th>
                           <th>CTR %</th>
+                          <th>CPM</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -248,6 +252,7 @@ export default function Dashboard() {
                             </td>
                             <td>{fmtK(row.clicks)}</td>
                             <td style={{ color: '#a78bfa' }}>{fmt(row.ctr)}%</td>
+                            <td style={{ color: '#34d399', fontWeight: 600 }}>{fmt(row.cpm)}</td>
                           </tr>
                         ))}
                       </tbody>
