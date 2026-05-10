@@ -159,6 +159,9 @@ export default function Dashboard() {
                 value={fmtK(summary.total_impressions)}
                 sub={`Total: ${fmtK(summary.total_impressions)}`}
                 accentColor="#14b8a6" iconBg="rgba(20,184,166,0.15)" />
+              <StatCard icon="💡" label="CPM"
+                value={`৳12.00`}
+                accentColor="#34d399" iconBg="rgba(52,211,153,0.15)" />
               <StatCard icon="💰" label="Total Earning (80%)"
                 value={`৳${fmt(summary.total_earning_80pct)}`}
                 accentColor="#f59e0b" iconBg="rgba(245,158,11,0.15)" />
@@ -171,9 +174,6 @@ export default function Dashboard() {
               <StatCard icon="📊" label="Avg CTR"
                 value={`${fmt(summary.avg_ctr)}%`}
                 accentColor="#f43f5e" iconBg="rgba(244,63,94,0.15)" />
-              <StatCard icon="💡" label="CPM"
-                value={`৳12.00`}
-                accentColor="#34d399" iconBg="rgba(52,211,153,0.15)" />
             </div>
 
             {/* Chart */}
@@ -233,11 +233,11 @@ export default function Dashboard() {
                           <th>App / Publisher</th>
                           <th>Requests</th>
                           <th>Impression (80%)</th>
+                          <th>CPM</th>
                           <th>Earning (৳)</th>
                           <th>Viewability Rate</th>
                           <th>Clicks</th>
                           <th>CTR %</th>
-                          <th>CPM</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -249,6 +249,7 @@ export default function Dashboard() {
                             <td><span className="badge">{row.app_name}</span></td>
                             <td>{fmtK(row.requests)}</td>
                             <td style={{ color: '#60a5fa' }}>{fmtK(row.impression_80pct)}</td>
+                            <td style={{ color: '#34d399', fontWeight: 600 }}>{fmt(row.cpm)}</td>
                             <td style={{ color: '#fbbf24', fontWeight: 600 }}>৳{fmt(row.earning_80pct)}</td>
                             <td>
                               <span style={{ color: row.viewability_rate > 50 ? '#22c55e' : row.viewability_rate > 35 ? '#f59e0b' : '#f43f5e' }}>
@@ -257,7 +258,6 @@ export default function Dashboard() {
                             </td>
                             <td>{fmtK(row.clicks)}</td>
                             <td style={{ color: '#a78bfa' }}>{fmt(row.ctr)}%</td>
-                            <td style={{ color: '#34d399', fontWeight: 600 }}>{fmt(row.cpm)}</td>
                           </tr>
                         ))}
                       </tbody>

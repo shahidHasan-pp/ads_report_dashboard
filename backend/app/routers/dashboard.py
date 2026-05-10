@@ -50,7 +50,7 @@ async def get_summary(
     filters = build_filters(current_user, start_date, end_date, publisher)
     q = select(
         func.coalesce(func.sum(models.PayoutRecord.requests), 0),
-        func.coalesce(func.sum(models.PayoutRecord.impressions), 0),
+        func.coalesce(func.sum(models.PayoutRecord.impression_80pct), 0),  # show 80% impressions
         func.coalesce(func.sum(models.PayoutRecord.earning_80pct), 0),
         func.coalesce(func.sum(models.PayoutRecord.earning_20pct), 0),
         func.coalesce(func.sum(models.PayoutRecord.clicks), 0),
@@ -88,7 +88,7 @@ async def get_chart(
         models.PayoutRecord.date,
         func.sum(models.PayoutRecord.earning_80pct),
         func.sum(models.PayoutRecord.earning_20pct),
-        func.sum(models.PayoutRecord.impressions),
+        func.sum(models.PayoutRecord.impression_80pct),
         func.sum(models.PayoutRecord.clicks),
     ).group_by(models.PayoutRecord.date).order_by(models.PayoutRecord.date)
     if filters:

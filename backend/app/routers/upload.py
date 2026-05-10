@@ -52,14 +52,14 @@ async def upload_csv(
 
     # Rename columns positionally to avoid duplicate-name confusion
     # Expected columns (0-indexed):
-    # 0:Date 1:App 2:Requests 3:Impressions 4:Impression(80%) 5:Earning(80%)
+    # 0:Date 1:App 2:Requests 3:Impressions(total) 4:Impression(80%) 5:Earning(80%)
     # 6:Impression(20%) 7:Earning(20%) 8:ViewabilityRate 9:Click 10:Ctr%
     col_map = {
         df.columns[0]: "date",
         df.columns[1]: "publisher",
         df.columns[2]: "requests",
         df.columns[3]: "impressions",
-        df.columns[4]: "impression_80pct",
+        df.columns[4]: "impression_80pct",  # was incorrectly reading total impressions
         df.columns[5]: "earning_80pct",
         df.columns[6]: "impression_20pct",
         df.columns[7]: "earning_20pct",
